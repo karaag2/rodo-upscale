@@ -1,9 +1,38 @@
 # Rodo Upscale
 
-Petite application Windows qui agrandit (×2 ou ×4) toutes les images d'un dossier, directement sur le PC,
+[![Build Windows](https://github.com/karaag2/rodo-upscale/actions/workflows/windows.yml/badge.svg)](https://github.com/karaag2/rodo-upscale/actions/workflows/windows.yml)
+
+Application Windows qui agrandit (×2 ou ×4) toutes les images d'un dossier, directement sur le PC,
 avec [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN). Gratuit, hors ligne, les originaux ne sont pas modifiés.
 
-## Pour ton pote : installer Rodo Upscale
+**Télécharger :** [dernière version pour Windows](https://github.com/karaag2/rodo-upscale/releases/latest)
+
+## Ce que fait l'application
+
+- **Traitement par lot :** tout un dossier (JPG, PNG, WebP), une image à la fois, avec pause et reprise.
+- **Réglages :** photo ou dessin, ×2 ou ×4, JPG ou PNG, qualité ou rapidité.
+- **Reprise :** les images déjà agrandies sont ignorées, donc un lot interrompu repart où il s'était arrêté.
+- **Historique :** les derniers lots restent accessibles, avec leur état et leur dossier de sortie.
+- **Sortie séparée :** les résultats vont dans un nouveau dossier, jamais dans celui des originaux.
+
+## Architecture
+
+```text
+src/                    interface en TypeScript, sans framework
+  api.ts                miroir TypeScript du contrat avec le moteur
+  mock.ts               faux moteur, pour travailler l'interface dans un navigateur
+src-tauri/src/
+  engine.rs             lance Real-ESRGAN sur chaque image, dans un fil d'exécution à part
+  history.rs            historique des lots, écrit après chaque image
+  lib.rs                commandes exposées à l'interface
+scripts/                téléchargement du moteur, test de l'installeur Windows
+.github/workflows/      build de l'installeur et publication des versions
+```
+
+L'interface et le moteur ne partagent qu'un document, [CONTRACT.md](CONTRACT.md) : commandes, événements,
+messages d'erreur et format de l'historique. L'interface peut donc tourner seule avec `pnpm dev`, face au faux moteur.
+
+## Installer l'application (Windows)
 
 1. Va sur la page [Releases](https://github.com/karaag2/rodo-upscale/releases/latest) et télécharge
    `Rodo-Upscale-<version>-installer.exe` (rubrique « Assets »).
@@ -18,7 +47,6 @@ le moteur utilise Vulkan, fourni par ce pilote. Pour désinstaller : Paramètres
 
 ## Pour les développeurs
 
-- `CONTRACT.md` : l'API entre l'interface (`src/`) et le moteur (`src-tauri/`).
 - `docs/maquette/` : la maquette validée, référence visuelle de l'interface.
 - Stack : [Tauri 2](https://tauri.app), TypeScript + Vite, Rust. Le moteur `realesrgan-ncnn-vulkan`
   et ses modèles sont téléchargés par `scripts/` et par la CI, jamais commités.
@@ -74,6 +102,17 @@ Rodo Upscale/
 ```
 
 Le moteur importe aussi `vulkan-1.dll`, qui n'est pas embarquée : elle vient du pilote graphique du PC.
+
+## Tests
+
+- `cargo test`, dans `src-tauri/`, vérifie le choix du modèle, les noms de sortie, la lecture des erreurs GPU,
+  le tri des images et l'historique.
+- `scripts/smoke-windows.ps1` installe la version construite et contrôle que le moteur démarre. Il tourne dans la CI
+  avant chaque publication.
+
+## Statut
+
+Version 0.1.0 publiée. L'installeur n'est pas signé.
 
 ## Licences
 
